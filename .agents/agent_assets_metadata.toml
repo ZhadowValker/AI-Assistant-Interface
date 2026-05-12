@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "AsUwH5CG1jNvPmKydtrup"
+uri = "file://artifacts/ai-chat/assets/images/icon.png"
+type = "image"
+title = "ai-chat-icon"
