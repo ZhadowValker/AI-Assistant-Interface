@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "expo-router";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useSettings } from "@/context/SettingsContext";
 import {
@@ -26,9 +27,10 @@ type StackEntry = { type: "repos" } | { type: "contents"; owner: string; repo: s
 export default function GitHubScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
   const { settings } = useSettings();
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const topPad = insets.top;
+  const bottomPad = insets.bottom;
 
   const [stack, setStack] = useState<StackEntry[]>([{ type: "repos" }]);
   const [repos, setRepos] = useState<GithubRepo[]>([]);
@@ -107,7 +109,12 @@ export default function GitHubScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
-          <Text style={[styles.title, { color: colors.foreground }]}>GitHub</Text>
+          <View style={styles.headerRow}>
+            <Pressable onPress={() => navigation.openDrawer()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+              <Feather name="menu" size={22} color={colors.foreground} />
+            </Pressable>
+            <Text style={[styles.title, { color: colors.foreground }]}>GitHub</Text>
+          </View>
         </View>
         <View style={styles.empty}>
           <Feather name="github" size={48} color={colors.mutedForeground} />
@@ -124,9 +131,13 @@ export default function GitHubScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
         <View style={styles.headerRow}>
-          {stack.length > 1 && (
+          {stack.length > 1 ? (
             <Pressable onPress={goBack} hitSlop={10} style={styles.backBtn}>
               <Feather name="chevron-left" size={22} color={colors.foreground} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => navigation.openDrawer()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+              <Feather name="menu" size={22} color={colors.foreground} />
             </Pressable>
           )}
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>

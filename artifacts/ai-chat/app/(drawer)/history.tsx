@@ -2,7 +2,6 @@ import React from "react";
 import {
   Alert,
   FlatList,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +9,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "expo-router";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useChat, type Conversation } from "@/context/ChatContext";
 import { ConversationCard } from "@/components/ConversationCard";
@@ -17,11 +18,12 @@ import { ConversationCard } from "@/components/ConversationCard";
 export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
   const { conversations, activeId, setActiveId, deleteConversation, clearAll } =
     useChat();
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const topPad = insets.top;
+  const bottomPad = insets.bottom;
 
   function handleDelete(id: string) {
     Alert.alert(
@@ -69,13 +71,16 @@ export default function HistoryScreen() {
           },
         ]}
       >
+        <Pressable onPress={() => navigation.openDrawer()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Feather name="menu" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>History</Text>
-        {conversations.length > 0 && (
+        {conversations.length > 0 ? (
           <Pressable onPress={handleClearAll} hitSlop={10}>
-            <Text style={[styles.clearBtn, { color: colors.destructive }]}>
-              Clear all
-            </Text>
+            <Text style={[styles.clearBtn, { color: colors.destructive }]}>Clear all</Text>
           </Pressable>
+        ) : (
+          <View style={{ width: 22 }} />
         )}
       </View>
 

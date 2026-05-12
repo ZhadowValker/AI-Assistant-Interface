@@ -10,6 +10,8 @@ import {
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "expo-router";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useChat } from "@/context/ChatContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -22,6 +24,7 @@ import type { ChatMessage } from "@/lib/ai-stream";
 export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
   const {
     activeConversation,
     createConversation,
@@ -32,11 +35,9 @@ export default function ChatScreen() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [showTyping, setShowTyping] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const convIdRef = useRef<string | null>(null);
 
   const messages = activeConversation?.messages ?? [];
-  const topPad =
-    Platform.OS === "web" ? 67 : insets.top;
+  const topPad = insets.top;
 
   const handleSend = useCallback(
     async (text: string) => {
@@ -47,7 +48,6 @@ export default function ChatScreen() {
         const conv = createConversation();
         convId = conv.id;
       }
-      convIdRef.current = convId;
 
       const userMsg: ChatMessage = { role: "user", content: text };
       addMessage(convId, userMsg);
@@ -91,22 +91,14 @@ export default function ChatScreen() {
         setShowTyping(false);
         setIsStreaming(false);
         if (err instanceof Error && err.name !== "AbortError") {
-          const errMsg = err.message ?? "Unknown error";
           addMessage(targetId, {
             role: "assistant",
-            content: `Error: ${errMsg}`,
+            content: `Error: ${err.message}`,
           });
         }
       }
     },
-    [
-      activeConversation,
-      createConversation,
-      addMessage,
-      updateLastMessage,
-      aiConfig,
-      isConfigured,
-    ]
+    [activeConversation, createConversation, addMessage, updateLastMessage, aiConfig, isConfigured]
   );
 
   const handleStop = useCallback(() => {
@@ -138,14 +130,22 @@ export default function ChatScreen() {
           },
         ]}
       >
-        <View style={styles.headerLeft}>
-          <Text style={[styles.modelLabel, { color: colors.mutedForeground }]}>
-            {settings.model || "No model set"}
-          </Text>
-        </View>
+        <Pressable
+          onPress={() => navigation.openDrawer()}
+          hitSlop={12}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Feather name="menu" size={22} color={colors.foreground} />
+        </Pressable>
+
+        <Text style={[styles.modelLabel, { color: colors.mutedForeground }]}>
+          {settings.model || "No model set"}
+        </Text>
+
         <Pressable
           onPress={handleNew}
           style={[styles.newBtn, { backgroundColor: colors.secondary }]}
+          hitSlop={8}
         >
           <Feather name="edit-2" size={16} color={colors.foreground} />
         </Pressable>
@@ -165,25 +165,18 @@ export default function ChatScreen() {
                   Configure your AI model
                 </Text>
                 <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-                  Go to Settings to add your API key and choose a model
+                  Open the menu and go to Settings to add your API key
                 </Text>
               </>
             ) : (
               <>
-                <View
-                  style={[
-                    styles.logoMark,
-                    { backgroundColor: colors.primary },
-                  ]}
-                >
+                <View style={[styles.logoMark, { backgroundColor: colors.primary }]}>
                   <Feather name="cpu" size={28} color={colors.primaryForeground} />
                 </View>
                 <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
                   How can I help?
                 </Text>
-                <Text
-                  style={[styles.emptySubtitle, { color: colors.mutedForeground }]}
-                >
+                <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
                   Ask anything — code, analysis, writing, GitHub...
                 </Text>
               </>
@@ -231,10 +224,11 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerLeft: { flex: 1 },
   modelLabel: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
+    flex: 1,
+    textAlign: "center",
   },
   newBtn: {
     width: 36,
@@ -243,14 +237,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  listContent: {
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  typingWrap: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
+  listContent: { paddingTop: 16, paddingBottom: 8 },
+  typingWrap: { paddingHorizontal: 16, paddingBottom: 8 },
   emptyContainer: {
     flex: 1,
     alignItems: "center",
