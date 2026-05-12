@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "expo-router";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
+import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useSettings } from "@/context/SettingsContext";
 import type { ProviderType } from "@/lib/ai-stream";
@@ -83,7 +83,7 @@ function SettingsInput({
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
+  const navigation = useNavigation();
   const { settings, updateSettings } = useSettings();
   const topPad = insets.top;
   const bottomPad = insets.bottom;
@@ -102,7 +102,7 @@ export default function SettingsScreen() {
           { paddingTop: topPad + 12, borderBottomColor: colors.border },
         ]}
       >
-        <Pressable onPress={() => navigation.openDrawer()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Pressable onPress={() => navigation.dispatch(DrawerActions.openDrawer())} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
           <Feather name="menu" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>

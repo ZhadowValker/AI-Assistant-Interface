@@ -11,7 +11,7 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "expo-router";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
+import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useChat } from "@/context/ChatContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -24,7 +24,7 @@ import type { ChatMessage } from "@/lib/ai-stream";
 export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
+  const navigation = useNavigation();
   const {
     activeConversation,
     createConversation,
@@ -131,7 +131,7 @@ export default function ChatScreen() {
         ]}
       >
         <Pressable
-          onPress={() => navigation.openDrawer()}
+          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
           hitSlop={12}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >

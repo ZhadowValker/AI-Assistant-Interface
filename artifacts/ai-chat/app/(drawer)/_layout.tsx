@@ -1,5 +1,5 @@
 import { Drawer } from "expo-router/drawer";
-import { DrawerContentScrollView } from "@react-navigation/drawer";
+import { DrawerActions, DrawerContentScrollView } from "@react-navigation/drawer";
 import { Feather } from "@expo/vector-icons";
 import { SymbolView } from "expo-symbols";
 import React from "react";
@@ -15,7 +15,6 @@ import { useColors } from "@/hooks/useColors";
 import { useChat } from "@/context/ChatContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useNavigation, usePathname } from "expo-router";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
 
 type NavItem = {
   label: string;
@@ -93,7 +92,7 @@ function CustomDrawerContent(props: React.ComponentProps<typeof DrawerContentScr
   const { settings } = useSettings();
   const { conversations } = useChat();
   const pathname = usePathname();
-  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
+  const navigation = useNavigation();
 
   function routeIsActive(route: string) {
     if (route === "index") return pathname === "/" || pathname === "/index";
@@ -124,8 +123,8 @@ function CustomDrawerContent(props: React.ComponentProps<typeof DrawerContentScr
               item={item}
               isActive={routeIsActive(item.route)}
               onPress={() => {
-                navigation.navigate(item.route);
-                navigation.closeDrawer();
+                navigation.dispatch(DrawerActions.jumpTo(item.route));
+                navigation.dispatch(DrawerActions.closeDrawer());
               }}
             />
           ))}
@@ -143,10 +142,10 @@ function CustomDrawerContent(props: React.ComponentProps<typeof DrawerContentScr
 
 function MenuButton() {
   const colors = useColors();
-  const navigation = useNavigation<DrawerNavigationProp<Record<string, object>>>();
+  const navigation = useNavigation();
   return (
     <Pressable
-      onPress={() => navigation.openDrawer()}
+      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
       style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.7 : 1 }]}
       hitSlop={12}
     >
