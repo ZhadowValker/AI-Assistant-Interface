@@ -30,7 +30,7 @@ export function ChatInput({ onSend, disabled, onStop, isStreaming }: Props) {
     onSend(trimmed);
   }
 
-  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const bottomPad = insets.bottom;
 
   return (
     <View
