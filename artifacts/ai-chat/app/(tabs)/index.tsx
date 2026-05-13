@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import {
   FlatList,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -123,6 +124,9 @@ export default function ChatScreen() {
           },
         ]}
       >
+        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={10} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.modelLabel, { color: colors.mutedForeground }]}>
           {settings.model || "No model set"}
         </Text>
@@ -208,6 +212,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     flex: 1,
   },
+  backBtn: { marginRight: 8 },
   newBtn: {
     width: 36,
     height: 36,
