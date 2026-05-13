@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
@@ -76,6 +77,7 @@ function SettingsInput({
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { settings, updateSettings } = useSettings();
   const presets = PRESET_MODELS[settings.providerType] ?? [];
 
@@ -91,6 +93,9 @@ export default function SettingsScreen() {
           { paddingTop: insets.top + 12, borderBottomColor: colors.border },
         ]}
       >
+        <Pressable onPress={() => router.navigate("/(tabs)/")} hitSlop={10} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
       </View>
 
@@ -239,6 +244,7 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
   hint: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  backBtn: { marginRight: 8 },
   presets: { marginTop: 4 },
   presetChip: {
     paddingHorizontal: 12,

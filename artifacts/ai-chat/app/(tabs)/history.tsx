@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
@@ -16,6 +17,7 @@ import { ConversationCard } from "@/components/ConversationCard";
 export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { conversations, activeId, setActiveId, deleteConversation, clearAll } = useChat();
 
   function handleDelete(id: string) {
@@ -49,6 +51,9 @@ export default function HistoryScreen() {
           { paddingTop: insets.top + 12, borderBottomColor: colors.border },
         ]}
       >
+        <Pressable onPress={() => router.navigate("/(tabs)/")} hitSlop={10} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>History</Text>
         {conversations.length > 0 && (
           <Pressable onPress={handleClearAll} hitSlop={10}>
@@ -90,6 +95,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  backBtn: { marginRight: 8 },
   title: { fontSize: 22, fontFamily: "Inter_700Bold" },
   clearBtn: { fontSize: 14, fontFamily: "Inter_500Medium" },
   list: { paddingTop: 16 },

@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
@@ -28,6 +29,7 @@ type StackEntry =
 export default function GitHubScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { settings } = useSettings();
   const token = settings.githubToken;
 
@@ -82,6 +84,7 @@ export default function GitHubScreen() {
 
   function goBack() {
     if (stack.length > 1) setStack((s) => s.slice(0, -1));
+    else router.navigate("/(tabs)/");
   }
 
   function getTitle(): string {
@@ -95,7 +98,10 @@ export default function GitHubScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { paddingTop: insets.top + 12, borderBottomColor: colors.border }]}>
-          <Text style={[styles.title, { color: colors.foreground }]}>GitHub</Text>
+          <Pressable onPress={() => router.navigate("/(tabs)/")} hitSlop={10} style={styles.backBtn}>
+            <Feather name="arrow-left" size={22} color={colors.foreground} />
+          </Pressable>
+          <Text style={[styles.title, { color: colors.foreground, flex: 1 }]}>GitHub</Text>
         </View>
         <View style={styles.centered}>
           <Feather name="github" size={48} color={colors.mutedForeground} />
@@ -111,11 +117,9 @@ export default function GitHubScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 12, borderBottomColor: colors.border }]}>
-        {stack.length > 1 ? (
-          <Pressable onPress={goBack} hitSlop={10} style={styles.backBtn}>
-            <Feather name="chevron-left" size={22} color={colors.foreground} />
-          </Pressable>
-        ) : null}
+        <Pressable onPress={goBack} hitSlop={10} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.title, { color: colors.foreground, flex: 1 }]} numberOfLines={1}>
           {getTitle()}
         </Text>
