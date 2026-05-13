@@ -10,8 +10,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "expo-router";
-import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useSettings } from "@/context/SettingsContext";
 import {
@@ -22,15 +20,16 @@ import {
   type GithubRepo,
 } from "@/lib/github";
 
-type StackEntry = { type: "repos" } | { type: "contents"; owner: string; repo: string; path: string; repoName: string } | { type: "file"; owner: string; repo: string; path: string; name: string };
+type StackEntry =
+  | { type: "repos" }
+  | { type: "contents"; owner: string; repo: string; path: string; repoName: string }
+  | { type: "file"; owner: string; repo: string; path: string; name: string };
 
 export default function GitHubScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { settings } = useSettings();
-  const topPad = insets.top;
-  const bottomPad = insets.bottom;
+  const token = settings.githubToken;
 
   const [stack, setStack] = useState<StackEntry[]>([{ type: "repos" }]);
   const [repos, setRepos] = useState<GithubRepo[]>([]);
@@ -40,7 +39,6 @@ export default function GitHubScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const current = stack[stack.length - 1];
-  const token = settings.githubToken;
 
   const loadCurrent = useCallback(async () => {
     if (!token) return;
@@ -48,18 +46,17 @@ export default function GitHubScreen() {
     setError(null);
     try {
       if (current.type === "repos") {
-        const data = await fetchRepos(token);
-        setRepos(data);
+        setRepos(await fetchRepos(token));
       } else if (current.type === "contents") {
         const data = await fetchContents(token, current.owner, current.repo, current.path);
-        const sorted = [...data].sort((a, b) => {
-          if (a.type === b.type) return a.name.localeCompare(b.name);
-          return a.type === "dir" ? -1 : 1;
-        });
-        setContents(sorted);
+        setContents(
+          [...data].sort((a, b) => {
+            if (a.type === b.type) return a.name.localeCompare(b.name);
+            return a.type === "dir" ? -1 : 1;
+          })
+        );
       } else if (current.type === "file") {
-        const data = await fetchFileContent(token, current.owner, current.repo, current.path);
-        setFileContent(data);
+        setFileContent(await fetchFileContent(token, current.owner, current.repo, current.path));
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Unknown error");
@@ -68,30 +65,19 @@ export default function GitHubScreen() {
     }
   }, [current, token]);
 
-  useEffect(() => {
-    loadCurrent();
-  }, [loadCurrent]);
+  useEffect(() => { loadCurrent(); }, [loadCurrent]);
 
   function pushRepo(repo: GithubRepo) {
     const [owner] = repo.full_name.split("/");
-    setStack((s) => [
-      ...s,
-      { type: "contents", owner, repo: repo.name, path: "", repoName: repo.name },
-    ]);
+    setStack((s) => [...s, { type: "contents", owner, repo: repo.name, path: "", repoName: repo.name }]);
   }
 
   function pushDir(item: GithubContent, ctx: { owner: string; repo: string }) {
-    setStack((s) => [
-      ...s,
-      { type: "contents", owner: ctx.owner, repo: ctx.repo, path: item.path, repoName: ctx.repo },
-    ]);
+    setStack((s) => [...s, { type: "contents", owner: ctx.owner, repo: ctx.repo, path: item.path, repoName: ctx.repo }]);
   }
 
   function pushFile(item: GithubContent, ctx: { owner: string; repo: string }) {
-    setStack((s) => [
-      ...s,
-      { type: "file", owner: ctx.owner, repo: ctx.repo, path: item.path, name: item.name },
-    ]);
+    setStack((s) => [...s, { type: "file", owner: ctx.owner, repo: ctx.repo, path: item.path, name: item.name }]);
   }
 
   function goBack() {
@@ -108,19 +94,14 @@ export default function GitHubScreen() {
   if (!token) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
-          <View style={styles.headerRow}>
-            <Pressable onPress={() => navigation.dispatch(DrawerActions.openDrawer())} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Feather name="menu" size={22} color={colors.foreground} />
-            </Pressable>
-            <Text style={[styles.title, { color: colors.foreground }]}>GitHub</Text>
-          </View>
+        <View style={[styles.header, { paddingTop: insets.top + 12, borderBottomColor: colors.border }]}>
+          <Text style={[styles.title, { color: colors.foreground }]}>GitHub</Text>
         </View>
-        <View style={styles.empty}>
+        <View style={styles.centered}>
           <Feather name="github" size={48} color={colors.mutedForeground} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Connect GitHub</Text>
           <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-            Add your GitHub personal access token in Settings to browse your repositories and files
+            Add your GitHub token in the Settings tab to browse repos and files
           </Text>
         </View>
       </View>
@@ -129,24 +110,18 @@ export default function GitHubScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
-        <View style={styles.headerRow}>
-          {stack.length > 1 ? (
-            <Pressable onPress={goBack} hitSlop={10} style={styles.backBtn}>
-              <Feather name="chevron-left" size={22} color={colors.foreground} />
-            </Pressable>
-          ) : (
-            <Pressable onPress={() => navigation.dispatch(DrawerActions.openDrawer())} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Feather name="menu" size={22} color={colors.foreground} />
-            </Pressable>
-          )}
-          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-            {getTitle()}
-          </Text>
-          <Pressable onPress={loadCurrent} hitSlop={10} style={styles.refreshBtn}>
-            <Feather name="refresh-cw" size={16} color={colors.mutedForeground} />
+      <View style={[styles.header, { paddingTop: insets.top + 12, borderBottomColor: colors.border }]}>
+        {stack.length > 1 ? (
+          <Pressable onPress={goBack} hitSlop={10} style={styles.backBtn}>
+            <Feather name="chevron-left" size={22} color={colors.foreground} />
           </Pressable>
-        </View>
+        ) : null}
+        <Text style={[styles.title, { color: colors.foreground, flex: 1 }]} numberOfLines={1}>
+          {getTitle()}
+        </Text>
+        <Pressable onPress={loadCurrent} hitSlop={10}>
+          <Feather name="refresh-cw" size={16} color={colors.mutedForeground} />
+        </Pressable>
       </View>
 
       {loading ? (
@@ -165,7 +140,8 @@ export default function GitHubScreen() {
         <FlatList
           data={repos}
           keyExtractor={(r) => String(r.id)}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: bottomPad + 16 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}
+          showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => pushRepo(item)}
@@ -190,26 +166,22 @@ export default function GitHubScreen() {
               )}
               <View style={styles.repoMeta}>
                 {!!item.language && (
-                  <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-                    {item.language}
-                  </Text>
+                  <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{item.language}</Text>
                 )}
                 <View style={styles.stars}>
                   <Feather name="star" size={12} color={colors.mutedForeground} />
-                  <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
-                    {item.stargazers_count}
-                  </Text>
+                  <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{item.stargazers_count}</Text>
                 </View>
               </View>
             </Pressable>
           )}
-          showsVerticalScrollIndicator={false}
         />
       ) : current.type === "contents" ? (
         <FlatList
           data={contents}
           keyExtractor={(c) => c.sha + c.path}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: bottomPad + 16 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}
+          showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => {
@@ -238,18 +210,14 @@ export default function GitHubScreen() {
               )}
             </Pressable>
           )}
-          showsVerticalScrollIndicator={false}
         />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: bottomPad + 16, paddingTop: 12 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 12 }}
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.fileViewer, { backgroundColor: colors.card }]}>
-            <Text
-              style={[styles.fileViewerText, { color: colors.foreground }]}
-              selectable
-            >
+            <Text style={[styles.fileViewerText, { color: colors.foreground }]} selectable>
               {fileContent}
             </Text>
           </View>
@@ -262,22 +230,15 @@ export default function GitHubScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  backBtn: { marginRight: 4 },
-  refreshBtn: { marginLeft: "auto" },
-  title: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    flex: 1,
-  },
+  backBtn: { marginRight: 2 },
+  title: { fontSize: 20, fontFamily: "Inter_700Bold" },
   centered: {
     flex: 1,
     alignItems: "center",
@@ -285,84 +246,20 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 32,
   },
-  errorText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-  },
-  retryBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  retryText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-  },
-  empty: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  repoItem: {
-    marginHorizontal: 16,
-    marginBottom: 10,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
-  },
-  repoTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  repoName: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    flex: 1,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontFamily: "Inter_500Medium",
-  },
-  repoDesc: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 18,
-  },
-  repoMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  metaText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  stars: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
+  errorText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  retryBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  retryText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  emptyTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  emptySubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
+  repoItem: { marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 14, borderWidth: 1, gap: 6 },
+  repoTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  repoName: { fontSize: 15, fontFamily: "Inter_600SemiBold", flex: 1 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  badgeText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  repoDesc: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  repoMeta: { flexDirection: "row", alignItems: "center", gap: 12 },
+  metaText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  stars: { flexDirection: "row", alignItems: "center", gap: 4 },
   fileItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -371,23 +268,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  fileName: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    flex: 1,
-  },
-  fileSize: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  fileViewer: {
-    marginHorizontal: 12,
-    borderRadius: 12,
-    padding: 14,
-  },
-  fileViewerText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 20,
-  },
+  fileName: { fontSize: 14, fontFamily: "Inter_400Regular", flex: 1 },
+  fileSize: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  fileViewer: { marginHorizontal: 12, borderRadius: 12, padding: 14 },
+  fileViewerText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 20 },
 });

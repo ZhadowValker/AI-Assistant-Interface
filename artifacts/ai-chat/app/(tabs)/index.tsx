@@ -1,7 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import {
   FlatList,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,8 +9,6 @@ import {
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "expo-router";
-import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useChat } from "@/context/ChatContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -24,7 +21,6 @@ import type { ChatMessage } from "@/lib/ai-stream";
 export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const {
     activeConversation,
     createConversation,
@@ -37,7 +33,6 @@ export default function ChatScreen() {
   const abortRef = useRef<AbortController | null>(null);
 
   const messages = activeConversation?.messages ?? [];
-  const topPad = insets.top;
 
   const handleSend = useCallback(
     async (text: string) => {
@@ -51,7 +46,6 @@ export default function ChatScreen() {
 
       const userMsg: ChatMessage = { role: "user", content: text };
       addMessage(convId, userMsg);
-
       setShowTyping(true);
       setIsStreaming(true);
 
@@ -124,24 +118,14 @@ export default function ChatScreen() {
         style={[
           styles.header,
           {
-            paddingTop: topPad + 12,
+            paddingTop: insets.top + 12,
             borderBottomColor: colors.border,
-            backgroundColor: colors.background,
           },
         ]}
       >
-        <Pressable
-          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-          hitSlop={12}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Feather name="menu" size={22} color={colors.foreground} />
-        </Pressable>
-
         <Text style={[styles.modelLabel, { color: colors.mutedForeground }]}>
           {settings.model || "No model set"}
         </Text>
-
         <Pressable
           onPress={handleNew}
           style={[styles.newBtn, { backgroundColor: colors.secondary }]}
@@ -151,11 +135,7 @@ export default function ChatScreen() {
         </Pressable>
       </View>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior="padding"
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         {messages.length === 0 ? (
           <View style={styles.emptyContainer}>
             {!isConfigured ? (
@@ -165,7 +145,7 @@ export default function ChatScreen() {
                   Configure your AI model
                 </Text>
                 <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-                  Open the menu and go to Settings to add your API key
+                  Go to Settings tab to add your API key and choose a model
                 </Text>
               </>
             ) : (
@@ -201,7 +181,6 @@ export default function ChatScreen() {
             }
           />
         )}
-
         <ChatInput
           onSend={handleSend}
           disabled={!isConfigured || (isStreaming && !showTyping)}
@@ -228,7 +207,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Inter_500Medium",
     flex: 1,
-    textAlign: "center",
   },
   newBtn: {
     width: 36,

@@ -9,8 +9,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "expo-router";
-import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useChat, type Conversation } from "@/context/ChatContext";
 import { ConversationCard } from "@/components/ConversationCard";
@@ -18,37 +16,20 @@ import { ConversationCard } from "@/components/ConversationCard";
 export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const { conversations, activeId, setActiveId, deleteConversation, clearAll } =
-    useChat();
-
-  const topPad = insets.top;
-  const bottomPad = insets.bottom;
+  const { conversations, activeId, setActiveId, deleteConversation, clearAll } = useChat();
 
   function handleDelete(id: string) {
-    Alert.alert(
-      "Delete conversation",
-      "This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => deleteConversation(id),
-        },
-      ]
-    );
+    Alert.alert("Delete conversation", "This cannot be undone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deleteConversation(id) },
+    ]);
   }
 
   function handleClearAll() {
-    Alert.alert(
-      "Clear all history",
-      "Delete all conversations?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Clear all", style: "destructive", onPress: clearAll },
-      ]
-    );
+    Alert.alert("Clear all history", "Delete all conversations?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Clear all", style: "destructive", onPress: clearAll },
+    ]);
   }
 
   const renderItem = ({ item }: { item: Conversation }) => (
@@ -65,22 +46,14 @@ export default function HistoryScreen() {
       <View
         style={[
           styles.header,
-          {
-            paddingTop: topPad + 12,
-            borderBottomColor: colors.border,
-          },
+          { paddingTop: insets.top + 12, borderBottomColor: colors.border },
         ]}
       >
-        <Pressable onPress={() => navigation.dispatch(DrawerActions.openDrawer())} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-          <Feather name="menu" size={22} color={colors.foreground} />
-        </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>History</Text>
-        {conversations.length > 0 ? (
+        {conversations.length > 0 && (
           <Pressable onPress={handleClearAll} hitSlop={10}>
             <Text style={[styles.clearBtn, { color: colors.destructive }]}>Clear all</Text>
           </Pressable>
-        ) : (
-          <View style={{ width: 22 }} />
         )}
       </View>
 
@@ -99,10 +72,7 @@ export default function HistoryScreen() {
           data={conversations}
           renderItem={renderItem}
           keyExtractor={(c) => c.id}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: bottomPad + 16 },
-          ]}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -120,14 +90,8 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-  },
-  clearBtn: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  clearBtn: { fontSize: 14, fontFamily: "Inter_500Medium" },
   list: { paddingTop: 16 },
   empty: {
     flex: 1,
@@ -136,11 +100,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 32,
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-  },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   emptySubtitle: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",

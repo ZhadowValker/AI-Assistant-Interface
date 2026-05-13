@@ -9,8 +9,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "expo-router";
-import { DrawerActions } from "@react-navigation/drawer";
 import { useColors } from "@/hooks/useColors";
 import { useSettings } from "@/context/SettingsContext";
 import type { ProviderType } from "@/lib/ai-stream";
@@ -28,9 +26,7 @@ const PRESET_MODELS: Record<ProviderType, string[]> = {
 function SectionHeader({ title }: { title: string }) {
   const colors = useColors();
   return (
-    <Text style={[styles.sectionHeader, { color: colors.mutedForeground }]}>
-      {title}
-    </Text>
+    <Text style={[styles.sectionHeader, { color: colors.mutedForeground }]}>{title}</Text>
   );
 }
 
@@ -41,7 +37,6 @@ function SettingsInput({
   placeholder,
   secureTextEntry,
   hint,
-  multiline,
 }: {
   label: string;
   value: string;
@@ -49,7 +44,6 @@ function SettingsInput({
   placeholder?: string;
   secureTextEntry?: boolean;
   hint?: string;
-  multiline?: boolean;
 }) {
   const colors = useColors();
   const [show, setShow] = useState(false);
@@ -67,7 +61,6 @@ function SettingsInput({
           secureTextEntry={secureTextEntry && !show}
           autoCapitalize="none"
           autoCorrect={false}
-          multiline={multiline}
         />
         {secureTextEntry && (
           <Pressable onPress={() => setShow((s) => !s)} hitSlop={8}>
@@ -83,28 +76,21 @@ function SettingsInput({
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { settings, updateSettings } = useSettings();
-  const topPad = insets.top;
-  const bottomPad = insets.bottom;
-
   const presets = PRESET_MODELS[settings.providerType] ?? [];
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: bottomPad + 24 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       showsVerticalScrollIndicator={false}
     >
       <View
         style={[
           styles.header,
-          { paddingTop: topPad + 12, borderBottomColor: colors.border },
+          { paddingTop: insets.top + 12, borderBottomColor: colors.border },
         ]}
       >
-        <Pressable onPress={() => navigation.dispatch(DrawerActions.openDrawer())} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-          <Feather name="menu" size={22} color={colors.foreground} />
-        </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
       </View>
 
@@ -118,10 +104,7 @@ export default function SettingsScreen() {
               <Pressable
                 key={p.value}
                 onPress={() => updateSettings({ providerType: p.value })}
-                style={[
-                  styles.segmentBtn,
-                  active && { backgroundColor: colors.primary },
-                ]}
+                style={[styles.segmentBtn, active && { backgroundColor: colors.primary }]}
               >
                 <Text
                   style={[
@@ -146,7 +129,7 @@ export default function SettingsScreen() {
             value={settings.baseUrl}
             onChangeText={(v) => updateSettings({ baseUrl: v })}
             placeholder="https://api.openai.com/v1"
-            hint="For Ollama: http://localhost:11434/v1  |  For Groq: https://api.groq.com/openai/v1"
+            hint="Ollama: http://localhost:11434/v1  |  Groq: https://api.groq.com/openai/v1"
           />
         )}
 
@@ -157,7 +140,8 @@ export default function SettingsScreen() {
           placeholder="sk-..."
           secureTextEntry
           hint={
-            settings.providerType === "openai" && settings.baseUrl?.includes("localhost")
+            settings.providerType === "openai" &&
+            (settings.baseUrl?.includes("localhost") || settings.baseUrl?.includes("127.0.0.1"))
               ? "Ollama doesn't require an API key — leave blank or use any value"
               : undefined
           }
@@ -184,22 +168,15 @@ export default function SettingsScreen() {
                 style={[
                   styles.presetChip,
                   {
-                    backgroundColor:
-                      settings.model === m ? colors.primary : colors.secondary,
-                    borderColor:
-                      settings.model === m ? colors.primary : colors.border,
+                    backgroundColor: settings.model === m ? colors.primary : colors.secondary,
+                    borderColor: settings.model === m ? colors.primary : colors.border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.presetText,
-                    {
-                      color:
-                        settings.model === m
-                          ? colors.primaryForeground
-                          : colors.foreground,
-                    },
+                    { color: settings.model === m ? colors.primaryForeground : colors.foreground },
                   ]}
                 >
                   {m}
@@ -217,7 +194,7 @@ export default function SettingsScreen() {
           onChangeText={(v) => updateSettings({ githubToken: v })}
           placeholder="ghp_..."
           secureTextEntry
-          hint="Create a token at github.com/settings/tokens — needs repo scope"
+          hint="Create at github.com/settings/tokens — needs repo scope"
         />
       </View>
     </ScrollView>
@@ -231,15 +208,8 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    gap: 12,
-  },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  content: { paddingHorizontal: 20, paddingTop: 20, gap: 12 },
   sectionHeader: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
@@ -253,27 +223,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 10,
-  },
-  segmentText: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  providerHint: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: -4,
-  },
+  segmentBtn: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 10 },
+  segmentText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  providerHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: -4 },
   fieldGroup: { gap: 6 },
-  fieldLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
-  },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.5 },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -283,19 +237,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 10,
   },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
-  hint: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 17,
-  },
-  presets: {
-    marginTop: 4,
-  },
+  input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  hint: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  presets: { marginTop: 4 },
   presetChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -303,8 +247,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginRight: 8,
   },
-  presetText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
+  presetText: { fontSize: 13, fontFamily: "Inter_400Regular" },
 });
